@@ -489,6 +489,72 @@ input[type="range"]::-moz-range-thumb { width: 10px; height: 10px; background: v
 .callouts b { font-weight: 400; font-size: 10.5px; color: var(--ink-2); border: 1px solid var(--rule); padding: 0 5px; border-radius: 3px; }
 
 /* Shared figure bits */
+.harness-stage {
+    border: 1px solid var(--rule);
+    background: var(--bg);
+    padding: 14px 10px 8px;
+    overflow-x: auto;
+}
+.harness-loop {
+    display: block;
+    width: 100%;
+    min-width: 620px;
+    height: auto;
+}
+.harness-center circle {
+    fill: var(--bg-2);
+    stroke: var(--accent);
+    stroke-width: 1.5;
+}
+.harness-center text,
+.harness-node text {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 500;
+    fill: var(--ink);
+    letter-spacing: .06em;
+}
+.harness-node rect {
+    fill: var(--bg);
+    stroke: var(--ink-2);
+    stroke-width: 1;
+    transition: fill .25s var(--ease), stroke .25s var(--ease), transform .25s var(--ease);
+}
+.harness-node.is-active rect,
+.harness-node.is-running rect {
+    fill: var(--tint);
+    stroke: var(--accent);
+}
+.harness-node.is-running {
+    filter: drop-shadow(0 0 7px var(--tint));
+}
+.harness-small,
+.harness-flow {
+    font-weight: 400;
+    letter-spacing: 0;
+    fill: var(--muted) !important;
+    font-size: 10.5px !important;
+}
+.harness-flow {
+    text-transform: uppercase;
+    letter-spacing: .08em;
+}
+.harness-link {
+    fill: none;
+    stroke: var(--faint);
+    stroke-width: 1.5;
+    marker-end: url(#harness-arrow);
+    stroke-dasharray: 5 7;
+}
+.harness-pulse {
+    fill: var(--accent);
+    stroke: var(--accent);
+    filter: drop-shadow(0 0 5px var(--accent));
+}
+.harness-readout {
+    min-height: 38px;
+}
+
 .mmr-readout b.acc { color: var(--accent); }
 .chip-toggle {
     padding: 6px 12px; cursor: pointer; background: none; border: 1px dashed var(--rule); border-radius: 999px;

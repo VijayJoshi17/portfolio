@@ -534,6 +534,67 @@
             </figcaption>`;
         },
 
+        harness: fig => `
+            <div class="harness-stage">
+                <svg class="harness-loop" viewBox="0 0 720 310" role="img" aria-label="Animated diagram of an AI agent loop. Task intent feeds guides, the agent acts through tools, and sensors return verification feedback.">
+                    <defs>
+                        <marker id="harness-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                            <path d="M0 0L10 5L0 10z" fill="context-stroke"></path>
+                        </marker>
+                    </defs>
+                    <g class="harness-center" data-harness-stage="model">
+                        <circle cx="360" cy="155" r="58"></circle>
+                        <text x="360" y="148" text-anchor="middle">MODEL</text>
+                        <text class="harness-small" x="360" y="168" text-anchor="middle">reason + predict</text>
+                    </g>
+                    <g class="harness-node" data-harness-stage="guides" transform="translate(42 44)">
+                        <rect width="188" height="94" rx="3"></rect>
+                        <text x="94" y="32" text-anchor="middle">GUIDES</text>
+                        <text class="harness-small" x="94" y="53" text-anchor="middle">AGENTS.md · skills</text>
+                        <text class="harness-small" x="94" y="71" text-anchor="middle">before action</text>
+                    </g>
+                    <g class="harness-node" data-harness-stage="tools" transform="translate(490 44)">
+                        <rect width="188" height="94" rx="3"></rect>
+                        <text x="94" y="32" text-anchor="middle">TOOLS</text>
+                        <text class="harness-small" x="94" y="53" text-anchor="middle">files · terminal · browser</text>
+                        <text class="harness-small" x="94" y="71" text-anchor="middle">controlled effects</text>
+                    </g>
+                    <g class="harness-node" data-harness-stage="context" transform="translate(42 202)">
+                        <rect width="188" height="94" rx="3"></rect>
+                        <text x="94" y="32" text-anchor="middle">CONTEXT</text>
+                        <text class="harness-small" x="94" y="53" text-anchor="middle">plans · docs · memory</text>
+                        <text class="harness-small" x="94" y="71" text-anchor="middle">what the agent knows</text>
+                    </g>
+                    <g class="harness-node" data-harness-stage="sensors" transform="translate(490 202)">
+                        <rect width="188" height="94" rx="3"></rect>
+                        <text x="94" y="32" text-anchor="middle">SENSORS</text>
+                        <text class="harness-small" x="94" y="53" text-anchor="middle">tests · logs · review</text>
+                        <text class="harness-small" x="94" y="71" text-anchor="middle">after action</text>
+                    </g>
+                    <path class="harness-link guide-link" d="M230 91 C270 91 282 114 303 128" marker-end="url(#harness-arrow)"></path>
+                    <path class="harness-link tool-link" d="M418 128 C446 112 462 91 490 91" marker-end="url(#harness-arrow)"></path>
+                    <path class="harness-link context-link" d="M230 249 C270 249 282 213 303 182" marker-end="url(#harness-arrow)"></path>
+                    <path class="harness-link sensor-link" d="M418 182 C446 211 462 249 490 249" marker-end="url(#harness-arrow)"></path>
+                    <circle class="harness-pulse guide-pulse" r="5"></circle>
+                    <circle class="harness-pulse sensor-pulse" r="5"></circle>
+                    <text class="harness-flow" x="360" y="72" text-anchor="middle">HUMAN STEERS</text>
+                    <text class="harness-flow" x="360" y="257" text-anchor="middle">FAILED CHECK → TIGHTEN THE HARNESS</text>
+                </svg>
+            </div>
+            <figcaption class="fig-caption">
+                ${figHead(fig, 'Interactive', 'The steering loop')}
+                <div class="mmr-controls">
+                    <div class="seg-toggle" role="group" aria-label="Harness stage">
+                        <button type="button" data-harness-mode="guides" aria-pressed="true">1. Guide</button>
+                        <button type="button" data-harness-mode="tools" aria-pressed="false">2. Act</button>
+                        <button type="button" data-harness-mode="sensors" aria-pressed="false">3. Verify</button>
+                        <button type="button" data-harness-mode="loop" aria-pressed="false">Loop</button>
+                    </div>
+                </div>
+                <div class="mmr-readout harness-readout" aria-live="polite"></div>
+                <p class="fig-note">A guide increases the chance of a good first attempt. A sensor supplies evidence after the attempt. Repeated failures become tighter rules, better tools, or stronger verification.</p>
+            </figcaption>`,
+
         grader: fig => `
             <div class="grader-stage">
                 <svg class="grader" viewBox="0 0 640 232" role="img" aria-label="Interactive chart: sixty answers placed along an LLM judge's score, in two rows by human label. A threshold line decides which answers pass.">
@@ -618,6 +679,64 @@
                 <p class="fig-note">The same words (fire, drowning, wreck) turn up in both classes, so the classifier has to read the context. Example tweets and scores are illustrative; the trained model reached 98.52% test accuracy with a Random Forest.</p>
             </figcaption>`
     };
+
+    // ------------------------------------------------------------------
+    // Interactive: agent harness steering loop
+    // ------------------------------------------------------------------
+    function initHarness(fig) {
+        const svg = fig.querySelector('.harness-loop');
+        const guidePulse = fig.querySelector('.guide-pulse');
+        const sensorPulse = fig.querySelector('.sensor-pulse');
+        const readout = fig.querySelector('.harness-readout');
+        const buttons = fig.querySelectorAll('[data-harness-mode]');
+        const notes = {
+            guides: '<span><b>Guide</b> · AGENTS.md, skills, tool contracts, and task acceptance criteria steer the first attempt.</span>',
+            tools: '<span><b>Act</b> · typed tools turn reasoning into filesystem, terminal, browser, API, or memory effects.</span>',
+            sensors: '<span><b>Verify</b> · tests, logs, browser checks, and review turn uncertainty into a result the agent can read.</span>',
+            loop: '<span><b>Loop</b> · human steering plus agent feedback tightens the harness whenever a real failure repeats.</span>'
+        };
+        let mode = 'guides';
+        let phase = 0;
+
+        function setMode(next) {
+            mode = next;
+            phase = 0;
+            buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.harnessMode === next)));
+            svg.querySelectorAll('[data-harness-stage]').forEach(node => {
+                node.classList.toggle('is-active', next === 'loop' || node.dataset.harnessStage === next);
+            });
+            readout.innerHTML = next === 'loop'
+                ? notes.loop
+                : notes[next];
+        }
+
+        buttons.forEach(button => button.addEventListener('click', () => setMode(button.dataset.harnessMode)));
+
+        function step(dt) {
+            phase = (phase + dt * 0.72) % 1;
+            const guidePoint = pathPoint(svg.querySelector('.guide-link'), phase);
+            guidePulse.setAttribute('cx', guidePoint.x);
+            guidePulse.setAttribute('cy', guidePoint.y);
+            const sensorPhase = (phase + 0.5) % 1;
+            const sensorPoint = pathPoint(svg.querySelector('.sensor-link'), sensorPhase);
+            sensorPulse.setAttribute('cx', sensorPoint.x);
+            sensorPulse.setAttribute('cy', sensorPoint.y);
+            if (mode === 'loop') {
+                svg.querySelectorAll('[data-harness-stage]').forEach((node, index) => {
+                    node.classList.toggle('is-running', Math.floor(phase * 4) === index);
+                });
+            }
+        }
+
+        function pathPoint(path, fraction) {
+            const length = path.getTotalLength();
+            const point = path.getPointAtLength(length * fraction);
+            return { x: point.x, y: point.y };
+        }
+
+        setMode('guides');
+        runWhileVisible(svg, step);
+    }
 
     // ------------------------------------------------------------------
     // Interactive: LLM judge vs. human labels (LLM Evals post)
@@ -849,7 +968,7 @@
         schedule();
     }
 
-    const initializers = { mmr: initMmr, grader: initGrader, drowsy: initDrowsy, tweets: initTweets };
+    const initializers = { mmr: initMmr, harness: initHarness, grader: initGrader, drowsy: initDrowsy, tweets: initTweets };
 
     function initFigures(scope) {
         scope.querySelectorAll('[data-figure]:not([data-ready])').forEach(fig => {

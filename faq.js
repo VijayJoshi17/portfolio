@@ -44,7 +44,7 @@ const followUps = {
     education: ['What was his GPA?', 'Where did he study?'],
     skills: ['Which vector databases does he know?', 'Does he know cloud platforms?'],
     projects: ['How does the RAG system reduce hallucinations?', 'Which projects have a live demo?'],
-    blogs: ['What is MMR?', 'How should LLM apps be evaluated?', 'What is Jev?'],
+    blogs: ['What is harness engineering?', 'What is MMR?', 'How should LLM apps be evaluated?', 'What is Jev?'],
     achievements: ['How did he do on Kaggle?', 'What clubs was he part of?'],
     contact: ['Is he open to new roles?', 'What does Vijay specialize in?']
 };
@@ -65,6 +65,11 @@ const SYNONYMS = {
     study: ['education', 'b.tech', 'university'], school: ['secondary'], cgpa: ['gpa'], grade: ['gpa', 'percentage'],
     tech: ['skill', 'stack'], stack: ['skill'], tool: ['skill', 'platform'], technology: ['skill', 'stack'], language: ['programming'],
     llm: ['language', 'model'], genai: ['llm', 'rag'], ml: ['machine', 'learning'], dl: ['deep', 'learning'],
+    harness: ['agent', 'system', 'guide', 'sensor', 'tool', 'engineering'], engineering: ['harness', 'system'],
+    agent: ['harness', 'agentic', 'orchestration', 'tool'], agents: ['harness', 'agentic', 'orchestration', 'tool'],
+    agentic: ['agent', 'harness', 'orchestration'], orchestration: ['agent', 'harness', 'tool'],
+    guide: ['harness', 'instruction', 'rule'], sensor: ['harness', 'test', 'verification', 'feedback'],
+    tool: ['harness', 'agent', 'api'], sandbox: ['harness', 'permission', 'guardrail', 'isolation'],
     vision: ['opencv', 'detection', 'image'], nlp: ['tweet', 'text'], chatbot: ['rag', 'llm'], retrieval: ['rag', 'search'],
     search: ['retrieval'], vector: ['qdrant', 'faiss', 'embedding'], database: ['vector', 'mysql', 'postgresql'],
     agentic: ['agent'], email: ['contact', 'email'], mail: ['email'], reach: ['contact', 'email'], contact: ['email', 'linkedin'],
