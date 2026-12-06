@@ -44,7 +44,7 @@ const followUps = {
     education: ['What was his GPA?', 'Where did he study?'],
     skills: ['Which vector databases does he know?', 'Does he know cloud platforms?'],
     projects: ['How does the RAG system reduce hallucinations?', 'Which projects have a live demo?'],
-    blogs: ['What is vectorless RAG?', 'What is harness engineering?', 'What is MMR?', 'How should LLM apps be evaluated?', 'What is Jev?'],
+    blogs: ['How should agent memory be tested?', 'What is vectorless RAG?', 'What is harness engineering?', 'What is MMR?', 'How should LLM apps be evaluated?', 'What is Jev?'],
     achievements: ['How did he do on Kaggle?', 'What clubs was he part of?'],
     contact: ['Is he open to new roles?', 'What does Vijay specialize in?']
 };

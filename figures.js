@@ -689,8 +689,97 @@
                 ${figHead(fig, 'Fig.', 'One report, three retrievers')}
                 <div class="legend"><span><i class="rv-sw picked"></i>retrieved (rank)</span><span><i class="rv-sw answer"></i>passage that answers</span><span><i class="rv-sw path"></i>section the LLM opened</span></div>
                 <p class="fig-note">A toy annual report searched three ways. Exact identifiers favour BM25, paraphrase favours embeddings, and tree navigation follows the document's own structure at the cost of LLM calls. Rankings are illustrative, not benchmark results.</p>
+            </figcaption>`,
+
+        // Reuses the retrievers figure's layout (rv-* styles).
+        memory: fig => `
+            <div class="rv-stage">
+                <ol class="mem-log" aria-label="Conversation history"></ol>
+                <div class="seg-toggle rv-questions" role="group" aria-label="Question"></div>
+                <p class="rv-query" aria-live="polite"></p>
+                <div class="rv-grid"></div>
+            </div>
+            <figcaption class="fig-caption">
+                ${figHead(fig, 'Fig.', 'Three ways to remember five sessions')}
+                <div class="legend"><span><i class="rv-sw picked"></i>memory used to answer</span></div>
+                <p class="fig-note">The same five sessions stored three ways. Full transcripts keep everything but get expensive and can trip over updates; rolling summaries are cheap but lose rare details; structured memory keeps facts current and rules safe but drops the verbatim history. Answers and token counts are illustrative.</p>
             </figcaption>`
     };
+
+    // ------------------------------------------------------------------
+    // Interactive: memory strategies (Agent Memory post)
+    // ------------------------------------------------------------------
+    function initMemory(fig) {
+        const sessions = ['S1 · "I\'m vegetarian."', 'S2 · "I live in Ahmedabad."', 'S3 · "Never query the production DB directly."', 'S4 · weekend plans, small talk', 'S5 · "I moved to Pune last month."'];
+        // Each strategy: [key, name, sub, cost, groups of [heading, items]]; items are [id, text].
+        const strategies = [
+            ['full', 'Full transcript', 'long context: keep everything', '≈48k tokens per call', [
+                ['Sessions 1–5, verbatim', [['f1', 'S1: vegetarian'], ['f2', 'S2: lives in Ahmedabad'], ['f3', 'S3: never query prod DB'], ['f4', 'S4: weekend plans'], ['f5', 'S5: moved to Pune']]]
+            ]],
+            ['summary', 'Rolling summary', 'compress after each session', '≈1k tokens per call', [
+                ['Summary', [['r1', 'Vegetarian user, now based in Pune (was Ahmedabad).'], ['r2', 'Works on deployments; chatted about the weekend.']]]
+            ]],
+            ['structured', 'Structured memory', 'extract, update, separate types', '≈1k tokens + 1 extraction per write', [
+                ['Semantic facts', [['m1', 'diet = vegetarian'], ['m2', 'city = Pune (updated S5, was Ahmedabad)']]],
+                ['Procedural rules', [['m3', 'Never query the production DB directly']]],
+                ['Episodic log', [['m4', 'S2: talked about where they live (gist)']]]
+            ]]
+        ];
+        const questions = [
+            { label: 'Changed fact', text: 'Where does the user live now?', answer: {
+                full: [['f2', 'f5'], 'partial', 'sees both cities; usually picks Pune, sometimes the older one'],
+                summary: [['r1'], 'hit', 'Pune'],
+                structured: [['m2'], 'hit', 'Pune, from the updated fact'] } },
+            { label: 'Rare rule', text: 'Can I run this report straight against the production database?', answer: {
+                full: [['f3'], 'hit', 'no, the S3 rule is in the transcript'],
+                summary: [[], 'miss', 'rule was dropped by summarization'],
+                structured: [['m3'], 'hit', 'no, the procedural rule survives'] } },
+            { label: 'Old episode', text: 'What exactly did I say in our second session?', answer: {
+                full: [['f2'], 'hit', 'quotes it verbatim'],
+                summary: [[], 'miss', 'only a blurred summary is left'],
+                structured: [['m4'], 'partial', 'has the gist, not the words'] } }
+        ];
+        const log = fig.querySelector('.mem-log');
+        const qBox = fig.querySelector('.rv-questions');
+        const query = fig.querySelector('.rv-query');
+        const grid = fig.querySelector('.rv-grid');
+
+        log.innerHTML = sessions.map(text => `<li>${escapeHtml(text)}</li>`).join('');
+        grid.innerHTML = strategies.map(([key, name, sub, , groups]) => `
+            <div class="rv-col" data-method="${key}">
+                <p class="rv-title">${name}<span>${sub}</span></p>
+                <ul class="rv-doc">${groups.map(([heading, items]) => `<li class="rv-h">${heading}</li>${items.map(([id, text]) => `<li class="rv-leaf" data-id="${id}"><b class="rv-rank"></b>${escapeHtml(text)}</li>`).join('')}`).join('')}</ul>
+                <p class="rv-result"></p>
+            </div>`).join('');
+
+        const buttons = questions.map((question, index) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = question.label;
+            button.addEventListener('click', () => show(index));
+            qBox.appendChild(button);
+            return button;
+        });
+
+        function show(index) {
+            const question = questions[index];
+            buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
+            query.textContent = `“${question.text}”`;
+            strategies.forEach(([key, , , cost]) => {
+                const col = grid.querySelector(`[data-method="${key}"]`);
+                const [used, outcome, text] = question.answer[key];
+                col.querySelectorAll('.rv-leaf').forEach(leaf => {
+                    const on = used.includes(leaf.dataset.id);
+                    leaf.classList.toggle('picked', on);
+                    leaf.querySelector('.rv-rank').textContent = on ? '•' : '';
+                });
+                const result = col.querySelector('.rv-result');
+                result.className = `rv-result ${outcome}`;
+                result.textContent = `${outcome === 'hit' ? '✓' : outcome === 'miss' ? '✗' : '~'} ${text} · ${cost}`;
+            });
+        }
+        show(0);
+    }
 
     // ------------------------------------------------------------------
     // Interactive: vector vs. BM25 vs. tree navigation (Vectorless RAG post)
@@ -1044,7 +1133,7 @@
         schedule();
     }
 
-    const initializers = { mmr: initMmr, harness: initHarness, grader: initGrader, drowsy: initDrowsy, tweets: initTweets, retrievers: initRetrievers };
+    const initializers = { mmr: initMmr, harness: initHarness, grader: initGrader, drowsy: initDrowsy, tweets: initTweets, retrievers: initRetrievers, memory: initMemory };
 
     function initFigures(scope) {
         scope.querySelectorAll('[data-figure]:not([data-ready])').forEach(fig => {
