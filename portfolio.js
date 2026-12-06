@@ -49,6 +49,8 @@ function init() {
     window.portfolioAssetBaseUrl = portfolioScript
         ? new URL('.', portfolioScript.src).href
         : new URL('.', window.location.href).href;
+    // Pin icon URLs too: the browser resolves them lazily, after the rewrite below.
+    document.querySelectorAll('link[rel$="icon"]').forEach(link => { link.href = link.href; });
 
     const redirectRoute = new URLSearchParams(window.location.search).get('__route');
     const initialPath = window.location.pathname.replace(/\/+$/, '');

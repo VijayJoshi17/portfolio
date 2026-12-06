@@ -677,8 +677,84 @@
                 ${figHead(fig, 'Fig.', 'Fire, but which kind?')}
                 <div class="legend"><span><span class="tw-cue">cue word</span></span><span><span class="tw-amb">ambiguous word</span></span></div>
                 <p class="fig-note">The same words (fire, drowning, wreck) turn up in both classes, so the classifier has to read the context. Example tweets and scores are illustrative; the trained model reached 98.52% test accuracy with a Random Forest.</p>
+            </figcaption>`,
+
+        retrievers: fig => `
+            <div class="rv-stage">
+                <div class="seg-toggle rv-questions" role="group" aria-label="Question"></div>
+                <p class="rv-query" aria-live="polite"></p>
+                <div class="rv-grid"></div>
+            </div>
+            <figcaption class="fig-caption">
+                ${figHead(fig, 'Fig.', 'One report, three retrievers')}
+                <div class="legend"><span><i class="rv-sw picked"></i>retrieved (rank)</span><span><i class="rv-sw answer"></i>passage that answers</span><span><i class="rv-sw path"></i>section the LLM opened</span></div>
+                <p class="fig-note">A toy annual report searched three ways. Exact identifiers favour BM25, paraphrase favours embeddings, and tree navigation follows the document's own structure at the cost of LLM calls. Rankings are illustrative, not benchmark results.</p>
             </figcaption>`
     };
+
+    // ------------------------------------------------------------------
+    // Interactive: vector vs. BM25 vs. tree navigation (Vectorless RAG post)
+    // ------------------------------------------------------------------
+    function initRetrievers(fig) {
+        const doc = [
+            { id: 'business', h: 'Business overview', leaves: [['p1', 'Our products and markets'], ['p2', 'Strategy: revenue and margin targets for 2026']] },
+            { id: 'risks', h: 'Risk factors', leaves: [['p3', 'Customers may delay purchases if demand softens'], ['p4', 'Supply chain and component costs']] },
+            { id: 'financials', h: 'Financial statements', leaves: [['p5', 'Income statement: operating margin 18.4%'], ['p6', 'Note 14: lease commitments'], ['p7', 'Note 15: debt and borrowing']] }
+        ];
+        // Illustrative rankings, chosen to show each retriever's typical strength and failure.
+        const questions = [
+            { label: 'Exact identifier', text: 'What does note 14 say about leases?', answer: 'p6', path: 'financials', vector: ['p7', 'p6', 'p4'], bm25: ['p6', 'p7', 'p5'], tree: ['p6'] },
+            { label: 'Paraphrase', text: "Which risks could hurt next year's revenue?", answer: 'p3', path: 'risks', vector: ['p3', 'p4', 'p2'], bm25: ['p2', 'p4', 'p1'], tree: ['p3'] },
+            { label: 'Number in a table', text: 'What was the operating margin last year?', answer: 'p5', path: 'financials', vector: ['p2', 'p5', 'p1'], bm25: ['p5', 'p2', 'p7'], tree: ['p5'] }
+        ];
+        const methods = [
+            ['vector', 'Vector search', 'embeddings · top 3', '1 lookup · milliseconds'],
+            ['bm25', 'BM25', 'exact terms · top 3', '1 lookup · milliseconds'],
+            ['tree', 'Tree navigation', 'LLM reads the contents', '2 LLM calls · seconds']
+        ];
+        const qBox = fig.querySelector('.rv-questions');
+        const query = fig.querySelector('.rv-query');
+        const grid = fig.querySelector('.rv-grid');
+
+        grid.innerHTML = methods.map(([key, name, sub]) => `
+            <div class="rv-col" data-method="${key}">
+                <p class="rv-title">${name}<span>${sub}</span></p>
+                <ul class="rv-doc">${doc.map(section => `<li class="rv-h" data-h="${section.id}">${section.h}</li>${section.leaves.map(([id, text]) => `<li class="rv-leaf" data-id="${id}"><b class="rv-rank"></b>${text}</li>`).join('')}`).join('')}</ul>
+                <p class="rv-result"></p>
+            </div>`).join('');
+
+        const buttons = questions.map((question, index) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = question.label;
+            button.addEventListener('click', () => show(index));
+            qBox.appendChild(button);
+            return button;
+        });
+
+        function show(index) {
+            const question = questions[index];
+            buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
+            query.textContent = `“${question.text}”`;
+            methods.forEach(([key, , , cost]) => {
+                const col = grid.querySelector(`[data-method="${key}"]`);
+                const picks = question[key];
+                col.querySelectorAll('.rv-leaf').forEach(leaf => {
+                    const rank = picks.indexOf(leaf.dataset.id);
+                    leaf.classList.toggle('picked', rank >= 0);
+                    leaf.classList.toggle('answer', leaf.dataset.id === question.answer);
+                    leaf.style.transitionDelay = rank >= 0 && !reduceMotion ? `${rank * 140}ms` : '0ms';
+                    leaf.querySelector('.rv-rank').textContent = rank >= 0 ? String(rank + 1) : '';
+                });
+                col.querySelectorAll('.rv-h').forEach(heading => heading.classList.toggle('path', key === 'tree' && heading.dataset.h === question.path));
+                const position = picks.indexOf(question.answer);
+                const result = col.querySelector('.rv-result');
+                result.className = `rv-result ${position < 0 ? 'miss' : 'hit'}`;
+                result.textContent = `${position < 0 ? 'missed the answer' : `answer at #${position + 1}`} · ${cost}`;
+            });
+        }
+        show(0);
+    }
 
     // ------------------------------------------------------------------
     // Interactive: agent harness steering loop
@@ -968,7 +1044,7 @@
         schedule();
     }
 
-    const initializers = { mmr: initMmr, harness: initHarness, grader: initGrader, drowsy: initDrowsy, tweets: initTweets };
+    const initializers = { mmr: initMmr, harness: initHarness, grader: initGrader, drowsy: initDrowsy, tweets: initTweets, retrievers: initRetrievers };
 
     function initFigures(scope) {
         scope.querySelectorAll('[data-figure]:not([data-ready])').forEach(fig => {

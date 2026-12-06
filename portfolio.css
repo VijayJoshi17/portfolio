@@ -630,6 +630,30 @@ input[type="range"]::-moz-range-thumb { width: 10px; height: 10px; background: v
 .gl.rj { background: var(--faint); border-color: var(--faint); }
 .gl.lg { width: 13px; height: 13px; border: 1px dashed var(--muted); }
 
+/* Interactive: three retrievers */
+.rv-stage { border: 1px solid var(--rule); background: var(--bg); padding: 18px; overflow-x: auto; }
+.rv-questions { display: flex; flex-wrap: wrap; }
+.rv-query { margin: 16px 0 14px; font-family: var(--display); font-size: 26px; line-height: 1.2; color: var(--ink); }
+.rv-grid { display: grid; grid-template-columns: repeat(3, minmax(170px, 1fr)); gap: 12px; min-width: 560px; }
+.rv-col { border: 1px solid var(--rule); padding: 12px; background: var(--bg-2); }
+.rv-title { font-family: var(--mono); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--ink); }
+.rv-title span { display: block; margin-top: 2px; text-transform: none; letter-spacing: 0; color: var(--muted); font-size: 11px; }
+.rv-doc { margin-top: 10px; display: grid; gap: 3px; font-size: 14px; line-height: 1.35; }
+.rv-h { margin-top: 8px; font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); transition: color .3s; }
+.rv-h.path { color: var(--accent); }
+.rv-h.path::before { content: '→ '; }
+.rv-leaf { position: relative; padding: 4px 6px 4px 24px; color: var(--muted); border: 1px dashed transparent; transition: background-color .35s, color .35s, border-color .35s; }
+.rv-leaf.picked { background: var(--tint); color: var(--ink); }
+.rv-leaf.answer { border-color: var(--ink-2); }
+.rv-leaf.answer.picked { border-style: solid; border-color: var(--accent); }
+.rv-rank { position: absolute; left: 7px; top: 4px; font-family: var(--mono); font-size: 11px; font-weight: 500; color: var(--accent); }
+.rv-result { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--rule); font-family: var(--mono); font-size: 11.5px; color: var(--ink); }
+.rv-result.miss { color: var(--accent); }
+.rv-sw { width: 12px; height: 9px; display: inline-block; border: 1px solid var(--ink-2); }
+.rv-sw.picked { background: var(--tint); border-color: transparent; }
+.rv-sw.answer { border-style: dashed; }
+.rv-sw.path { border: 0; border-top: 2px solid var(--accent); height: 0; }
+
 /* Interactive figures inside articles break out of the text column a little */
 .blog-interactive { margin: 2.4em -40px; }
 .blog-interactive .fig-caption { padding: 0 2px; }
